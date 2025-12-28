@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Project Kalvettu - Vatteluthu OCR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        .drop-zone--over { border-color: #6366f1; background: rgba(99, 102, 241, 0.1); }
+        .tamil-font { font-family: 'Noto Sans Tamil', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex flex-col items-center p-8">
+
+    <header class="text-center mb-8">
+        <h1 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Project Kalvettu</h1>
+        <p class="text-slate-400">Webcam Capture + File Drop</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 w-full max-w-5xl">
+        <div class="space-y-4">
+            <div id="camContainer" class="bg-slate-900 rounded-xl p-2 border border-slate-800">
+                <video id="webcam" autoplay playsinline class="w-full h-64 object-cover rounded-lg bg-black"></video>
+            </div>
+
+            <div id="dropZone" class="h-32 border-2 border-dashed border-slate-700 rounded-xl flex flex-col items-center justify-center text-slate-500 hover:border-indigo-500 cursor-pointer transition">
+                <p>Drag & Drop Image Here</p>
+                <input type="file" id="fileInput" class="hidden" accept="image/*">
+            </div>
+
+            <button id="actionBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 py-4 rounded-xl font-bold flex items-center justify-center gap-2">
+                <span id="btnText">Identify Character</span>
+                <div id="loader" class="hidden w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+            </button>
+        </div>
+
+        <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 flex flex-col items-center">
+            <div id="tamilChar" class="tamil-font text-9xl text-indigo-400 py-4 min-h-[160px]">?</div>
+            <p id="confidence" class="text-slate-500 italic">Ready...</p>
+            
+            <div class="w-full mt-6">
+                <label class="text-xs font-bold text-slate-500 uppercase block mb-2">Transcription Pad</label>
+                <textarea id="charPad" rows="3" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 tamil-font text-xl text-cyan-300 outline-none focus:border-cyan-500" placeholder="Characters will appear here..."></textarea>
+                <button onclick="document.getElementById('charPad').value = ''" class="text-xs text-slate-600 hover:text-red-400 mt-1">Clear Pad</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="hiddenCanvas" width="300" height="300" class="hidden"></canvas>
+
+    <script>
+        const video = document.getElementById('webcam');
+        const canvas = document.getElementById('hiddenCanvas');
+        const charPad = document.getElementById('charPad');
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        let selectedFile = null;
+
+        async function startCamera() {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+            video.srcObject = stream;
+        }
+
+        // Handle Drag & Drop
+        dropZone.onclick = () => fileInput.click();
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('drop-zone--over'); };
+        dropZone.ondragleave = () => dropZone.classList.remove('drop-zone--over');
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drop-zone--over');
+            selectedFile = e.dataTransfer.files[0];
+            dropZone.querySelector('p').innerText = "File: " + selectedFile.name;
+        };
+        fileInput.onchange = () => {
+            selectedFile = fileInput.files[0];
+            dropZone.querySelector('p').innerText = "File: " + selectedFile.name;
+        };
+
+        document.getElementById('actionBtn').onclick = async () => {
+            const loader = document.getElementById('loader');
+            loader.classList.remove('hidden');
+            
+            let blob;
+            if (selectedFile) {
+                blob = selectedFile;
+            } else {
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, 300, 300);
+                blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+            }
+
+            const formData = new FormData();
+            formData.append('file', blob, 'input.png');
+
+            try {
+                const res = await fetch('http://127.0.0.1:8000/predict', { method: 'POST', body: formData });
+                const data = await res.json();
+                document.getElementById('tamilChar').innerText = data.predicted_character;
+                document.getElementById('confidence').innerText = `Confidence: ${data.confidence} (Folder: ${data.folder})`;
+                
+                if (data.predicted_character !== "?") {
+                    charPad.value += data.predicted_character;
+                }
+            } catch (e) { alert("API Offline"); }
+            loader.classList.add('hidden');
+            selectedFile = null; // Reset after use
+            dropZone.querySelector('p').innerText = "Drag & Drop Image Here";
+        };
+
+        startCamera();
+    </script>
+</body>
+</html>
