@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+    :root {
+        --conv-color: #d1e7ff; /* Light blue */
+        --conv-border: #004085;
+        --pool-color: #fff3cd; /* Light yellow/orange */
+        --pool-border: #856404;
+        --dense-color: #d4edda; /* Light green */
+        --dense-border: #155724;
+        --input-color: #e2e3e5;
+        --text-main: #212529;
+    }
+
+    body { 
+        font-family: 'Helvetica', 'Arial', sans-serif;
+        background-color: white;
+        display: flex; justify-content: center; padding-top: 50px;
+    }
+
+    .network-container {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    /* Standard Block Styling */
+    .block {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+    }
+
+    .tensor {
+        border: 2px solid;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 12px;
+        text-align: center;
+        background-color: white;
+    }
+
+    /* Layer Specific Colors */
+    .input .tensor { border-color: #666; background: var(--input-color); }
+    .conv .tensor  { border-color: var(--conv-border); background: var(--conv-color); }
+    .pool .tensor  { border-color: var(--pool-border); background: var(--pool-color); }
+    .dense .tensor { border-color: var(--dense-border); background: var(--dense-color); }
+
+    /* Connector Arrows */
+    .arrow {
+        width: 30px;
+        height: 2px;
+        background: #333;
+        position: relative;
+    }
+    .arrow::after {
+        content: '';
+        position: absolute;
+        right: 0; top: -4px;
+        border-left: 6px solid #333;
+        border-top: 5px solid transparent;
+        border-bottom: 5px solid transparent;
+    }
+
+    /* Labels */
+    .label-top {
+        font-size: 11px;
+        font-weight: bold;
+        margin-bottom: 5px;
+        text-transform: uppercase;
+    }
+    .label-bottom {
+        font-size: 10px;
+        margin-top: 5px;
+        font-family: 'Courier New', monospace;
+        color: #555;
+    }
+</style>
+</head>
+<body>
+
+<div class="network-container">
+    
+    <div class="block input">
+        <div class="label-top">Input</div>
+        <div class="tensor" style="width: 50px; height: 50px;">IMG</div>
+        <div class="label-bottom">1x64x64</div>
+    </div>
+
+    <div class="arrow"></div>
+
+    <div class="block conv">
+        <div class="label-top">Conv 3x3</div>
+        <div class="tensor" style="width: 45px; height: 45px; box-shadow: 4px 4px 0 var(--conv-border);">32</div>
+        <div class="label-bottom">32x62x62</div>
+    </div>
+
+    <div class="arrow"></div>
+
+    <div class="block pool">
+        <div class="label-top">Maxpool</div>
+        <div class="tensor" style="width: 30px; height: 30px;">/2</div>
+        <div class="label-bottom">32x31x31</div>
+    </div>
+
+    <div class="arrow"></div>
+
+    <div class="block conv">
+        <div class="label-top">Conv 3x3</div>
+        <div class="tensor" style="width: 25px; height: 25px; box-shadow: 4px 4px 0 var(--conv-border);">64</div>
+        <div class="label-bottom">64x29x29</div>
+    </div>
+
+    <div class="arrow"></div>
+
+    <div class="block dense">
+        <div class="label-top">FC</div>
+        <div class="tensor" style="width: 15px; height: 60px;"></div>
+        <div class="label-bottom">256</div>
+    </div>
+
+    <div class="arrow"></div>
+
+    <div class="block dense" style="--dense-color: #f8d7da; --dense-border: #721c24;">
+        <div class="label-top">Softmax</div>
+        <div class="tensor" style="width: 15px; height: 40px;"></div>
+        <div class="label-bottom">71</div>
+    </div>
+
+</div>
+
+</body>
+</html>
